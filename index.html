@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyPulse Weather & Forecast</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #162033;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --crimson: #e11d48;
+      --crimson-hover: #be123c;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .hidden { display: none !important; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 24px 16px; }
+
+    /* Weather Decoy Styles */
+    .weather-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .brand { font-size: 1.35rem; font-weight: 700; color: var(--accent); letter-spacing: 0.3px; }
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    input, select, button {
+      font-family: inherit;
+      font-size: 0.95rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 10px 14px;
+    }
+    input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .search-bar input { flex: 1; }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-sky { background: var(--accent); color: #0f172a; border: none; }
+    .btn-sky:hover { background: #7dd3fc; }
+    .btn-crimson { background: var(--crimson); color: #fff; border: none; }
+    .btn-crimson:hover { background: var(--crimson-hover); }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-ghost:hover { background: var(--panel); }
+
+    .weather-card {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .temp-big { font-size: 3.2rem; font-weight: 800; color: #fff; }
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+    .mini-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .mini-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .mini-val { font-size: 1.3rem; font-weight: 700; margin-top: 4px; }
+
+    /* Age Gate */
+    .gate-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #1f121d 0%, #090d16 75%);
+    }
+    .gate-box {
+      max-width: 500px;
+      background: var(--panel);
+      border: 1px solid #4c1d3d;
+      border-radius: 16px;
+      padding: 32px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Control Room */
+    .cr-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.online { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .dot.offline { background: var(--crimson); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      margin: 0 0 14px 0;
+      font-size: 1.1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .step-item {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .step-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .step-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .field-group label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field-group input, .field-group select { width: 100%; padding: 8px 10px; font-size: 0.9rem; }
+
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .monitor-box {
+      position: relative;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    video, canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .meter-bar {
+      height: 10px;
+      background: #090d16;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-top: 6px;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald);
+      transition: width 0.08s linear;
+    }
+
+    .sched-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+    .badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge.pending { background: rgba(245, 158, 11, 0.2); color: var(--amber); }
+    .badge.dispatched { background: rgba(16, 185, 129, 0.2); color: var(--emerald); }
+
+    .log-box {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 130px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- STAGE 1: DECOY WEATHER PAGE -->
+  <div id="stage-weather" class="container">
+    <div class="weather-header">
+      <div class="brand">SkyPulse Weather</div>
+      <div id="weather-clock" style="color: var(--muted); font-size: 0.9rem;"></div>
+    </div>
+
+    <div class="search-bar">
+      <input id="city-input" type="text" placeholder="Enter city name (e.g., Pittsburgh, New York, London)..." value="Pittsburgh" />
+      <button id="weather-search-btn" class="btn-sky" type="button">Search</button>
+    </div>
+
+    <div class="weather-card">
+      <div>
+        <div id="w-city" style="font-size: 1.4rem; font-weight: 700;">Pittsburgh, US</div>
+        <div id="w-desc" style="color: var(--muted); margin-top: 4px;">Partly cloudy • Updated live</div>
+      </div>
+      <div id="w-temp" class="temp-big">--°F</div>
+    </div>
+
+    <div class="weather-grid">
+      <div class="mini-card">
+        <div class="mini-label">Wind Speed</div>
+        <div id="w-wind" class="mini-val">-- mph</div>
+      </div>
+      <div class="mini-card">
+        <div class="mini-label">Humidity</div>
+        <div id="w-humidity" class="mini-val">--%</div>
+      </div>
+      <div class="mini-card">
+        <div class="mini-label">Feels Like</div>
+        <div id="w-feels" class="mini-val">--°F</div>
+      </div>
+      <div class="mini-card">
+        <div class="mini-label">UV / Condition</div>
+        <div id="w-code" class="mini-val">Clear</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAGE 2: 18+ CONSENT GATE -->
+  <div id="stage-gate" class="gate-wrap hidden">
+    <div class="gate-box">
+      <div style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--crimson); font-weight: 700;">Restricted Access</div>
+      <h1 style="margin: 10px 0 12px 0; font-size: 1.65rem;">Age &amp; Consent Verification</h1>
+      <p style="color: var(--muted); margin-bottom: 24px;">
+        This control interface contains adult themes and remote device automation. You must be at least 18 years old and entering willingly to proceed.
+      </p>
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <button id="gate-enter-btn" class="btn-crimson" type="button">Yes, I am 18+ and really want to enter</button>
+        <button id="gate-exit-btn" class="btn-ghost" type="button">Return to Weather</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAGE 3: CONTROL ROOM -->
+  <div id="stage-control" class="container hidden">
+    <div class="cr-header">
+      <div>
+        <div style="font-size: 1.35rem; font-weight: 800;">Control Room</div>
+        <div style="font-size: 0.85rem; color: var(--muted);">Zero-code task automation, live sensor enforcement &amp; 24–48h scheduling</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="status-pill">
+          <span id="host-dot" class="dot"></span>
+          <span id="host-status-text">Checking XToys host...</span>
+        </div>
+        <button id="lock-room-btn" class="btn-ghost" type="button">Lock / Exit</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- LEFT COLUMN: NO-CODE TASK BUILDER & SCHEDULER -->
+      <div>
+        <div class="card">
+          <h2>Instant Manual Triggers</h2>
+          <div class="quick-actions">
+            <button class="btn-sky" type="button" onclick="sendImmediate({ action: 'set_toy', intensity: 35, pattern: 'tease' })">Low Tease (35%)</button>
+            <button class="btn-sky" type="button" onclick="sendImmediate({ action: 'set_toy', intensity: 75, pattern: 'edge' })">High Edge (75%)</button>
+            <button class="btn-crimson" type="button" onclick="sendImmediate({ action: 'violation', intensity: 100, duration: 5 })">Trigger Violation Burst</button>
+            <button class="btn-ghost" type="button" onclick="sendImmediate({ action: 'stop_all', intensity: 0 })">Stop All (0%)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>No-Code Task Sequence Builder</span>
+            <button id="add-step-btn" class="btn-sky" type="button">+ Add Step</button>
+          </h2>
+          <div class="field-group" style="margin-bottom: 14px;">
+            <label>Sequence Title</label>
+            <input id="seq-title" type="text" value="Kneel & Edge Protocol" />
+          </div>
+
+          <div id="steps-container"></div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
+            <button id="run-now-btn" class="btn-crimson" type="button">Run Sequence Live Now</button>
+            <button id="stop-seq-btn" class="btn-ghost" type="button">Abort Active Sequence</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Schedule 24–48+ Hours Out (Runs When Host Connects)</h2>
+          <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0;">
+            Saves the sequence above to Cloudflare. Even if you close this page, it triggers automatically once the scheduled time passes and the XToys host is connected.
+          </p>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px;">
+            <div class="field-group" style="flex: 1; min-width: 200px;">
+              <label>Run At (Local Date &amp; Time)</label>
+              <input id="sched-datetime" type="datetime-local" />
+            </div>
+            <button class="btn-ghost" type="button" onclick="setOffsetHours(24)">+24h</button>
+            <button class="btn-ghost" type="button" onclick="setOffsetHours(48)">+48h</button>
+            <button id="save-sched-btn" class="btn-sky" type="button">Save Schedule</button>
+          </div>
+
+          <div id="schedules-list"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: LIVE RUNNER, POSE DETECTOR & MIC MONITOR -->
+      <div>
+        <div class="card">
+          <h2>Active Sequence Status</h2>
+          <div id="active-status" style="font-size: 0.95rem; color: var(--muted); margin-bottom: 10px;">
+            No sequence currently running.
+          </div>
+          <div id="active-timer" style="font-size: 2.2rem; font-weight: 800; color: var(--accent);">00:00</div>
+          <div id="active-rule-badge" style="font-size: 0.85rem; color: var(--amber); margin-top: 6px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Live Pose &amp; Silence Enforcement</span>
+            <button id="toggle-sensors-btn" class="btn-sky" type="button">Enable Cam &amp; Mic</button>
+          </h2>
+          <div class="monitor-box">
+            <video id="webcam" autoplay playsinline muted></video>
+            <canvas id="pose-canvas"></canvas>
+            <div id="cam-placeholder" style="color: var(--muted); font-size: 0.85rem;">Camera off (optional for live pose checks)</div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+            <span>Detected Pose: <strong id="detected-pose">Off</strong></span>
+            <span>Silence Threshold: <strong id="mic-db-label">Off</strong></span>
+          </div>
+          <div class="meter-bar">
+            <div id="mic-fill" class="meter-fill"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Activity Log</h2>
+          <div id="activity-log" class="log-box"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MediaPipe Pose Landmarker (Browser-side, no video uploaded anywhere) -->
+  <script type="module">
+    import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+    window.initPoseDetector = async function () {
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+      );
+      return await PoseLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath:
+            "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+          delegate: "GPU",
+        },
+        runningMode: "VIDEO",
+        numPoses: 1,
+      });
+    };
+  </script>
+
+  <script>
+    const WORKER_BASE = "https://xtoys-control-bridge.adunlap1108.workers.dev";
+
+    // ---------------- STAGE 1: WEATHER DECOY & 5-CLICK UNLOCK ----------------
+    let searchStreak = 0;
+
+    function updateClock() {
+      const el = document.getElementById("weather-clock");
+      if (el) el.textContent = new Date().toLocaleString();
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Reset streak if clicking anywhere outside the search button
+    document.addEventListener("click", (e) => {
+      if (e.target.id !== "weather-search-btn") {
+        searchStreak = 0;
+      }
+    });
+
+    async function fetchWeather(city) {
+      try {
+        const geoRes = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`
+        );
+        const geo = await geoRes.json();
+        if (!geo.results || !geo.results.length) return;
+
+        const place = geo.results[0];
+        const wRes = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph`
+        );
+        const w = await wRes.json();
+        const cur = w.current;
+
+        document.getElementById("w-city").textContent = `${place.name}, ${place.country_code || ""}`;
+        document.getElementById("w-temp").textContent = `${Math.round(cur.temperature_2m)}°F`;
+        document.getElementById("w-wind").textContent = `${Math.round(cur.wind_speed_10m)} mph`;
+        document.getElementById("w-humidity").textContent = `${cur.relative_humidity_2m}%`;
+        document.getElementById("w-feels").textContent = `${Math.round(cur.apparent_temperature)}°F`;
+        document.getElementById("w-desc").textContent = `Coordinates ${place.latitude.toFixed(2)}, ${place.longitude.toFixed(2)} • Live conditions`;
+      } catch (err) {
+        // Keep weather UI clean even if offline
+      }
+    }
+
+    document.getElementById("weather-search-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      searchStreak += 1;
+      const city = document.getElementById("city-input").value.trim() || "Pittsburgh";
+      fetchWeather(city);
+
+      if (searchStreak >= 5) {
+        searchStreak = 0;
+        showStage("stage-gate");
+      }
+    });
+
+    fetchWeather("Pittsburgh");
+
+    // ---------------- STAGE 2: 18+ GATE ----------------
+    function showStage(id) {
+      ["stage-weather", "stage-gate", "stage-control"].forEach((s) => {
+        document.getElementById(s).classList.toggle("hidden", s !== id);
+      });
+    }
+
+    document.getElementById("gate-enter-btn").addEventListener("click", () => {
+      showStage("stage-control");
+      loadSchedules();
+    });
+
+    document.getElementById("gate-exit-btn").addEventListener("click", () => {
+      showStage("stage-weather");
+    });
+
+    document.getElementById("lock-room-btn").addEventListener("click", () => {
+      stopActiveSequence();
+      showStage("stage-weather");
+    });
+
+    // ---------------- STAGE 3: NO-CODE TASK BUILDER ----------------
+    let steps = [
+      {
+        instruction: "Kneel and edge with toy",
+        minutes: 5,
+        toyAction: "set_toy",
+        intensity: 65,
+        poseRule: "kneeling",
+        silenceRule: "strict",
+        onViolation: "violation_burst",
+      },
+      {
+        instruction: "Hands off, sit still in silence",
+        minutes: 5,
+        toyAction: "stop_all",
+        intensity: 0,
+        poseRule: "in_frame",
+        silenceRule: "strict",
+        onViolation: "reset_timer",
+      },
+    ];
+
+    function renderSteps() {
+      const container = document.getElementById("steps-container");
+      container.innerHTML = "";
+
+      steps.forEach((step, idx) => {
+        const div = document.createElement("div");
+        div.className = "step-item";
+        div.innerHTML = `
+          <div class="step-top">
+            <span>Step ${idx + 1}</span>
+            <button class="btn-ghost" type="button" style="padding: 4px 8px; font-size: 0.8rem;" onclick="removeStep(${idx})">Remove</button>
+          </div>
+          <div class="step-fields">
+            <div class="field-group" style="grid-column: span 2;">
+              <label>Task Instruction</label>
+              <input type="text" value="${step.instruction.replace(/"/g, "&quot;")}" onchange="updateStep(${idx}, 'instruction', this.value)" />
+            </div>
+            <div class="field-group">
+              <label>Duration (Minutes)</label>
+              <input type="number" min="1" max="180" value="${step.minutes}" onchange="updateStep(${idx}, 'minutes', Number(this.value))" />
+            </div>
+            <div class="field-group">
+              <label>Toy Intensity (0-100%)</label>
+              <input type="number" min="0" max="100" value="${step.intensity}" onchange="updateStep(${idx}, 'intensity', Number(this.value))" />
+            </div>
+            <div class="field-group">
+              <label>Required Pose (Camera)</label>
+              <select onchange="updateStep(${idx}, 'poseRule', this.value)">
+                <option value="none" ${step.poseRule === "none" ? "selected" : ""}>No Pose Check</option>
+                <option value="kneeling" ${step.poseRule === "kneeling" ? "selected" : ""}>Kneeling</option>
+                <option value="hands_up" ${step.poseRule === "hands_up" ? "selected" : ""}>Hands Raised / Behind Head</option>
+                <option value="standing" ${step.poseRule === "standing" ? "selected" : ""}>Standing Still</option>
+                <option value="in_frame" ${step.poseRule === "in_frame" ? "selected" : ""}>Stay Visible in Frame</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>Silence Rule (Mic)</label>
+              <select onchange="updateStep(${idx}, 'silenceRule', this.value)">
+                <option value="off" ${step.silenceRule === "off" ? "selected" : ""}>Allowed to Speak</option>
+                <option value="strict" ${step.silenceRule === "strict" ? "selected" : ""}>Complete Silence Required</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>If Rule Broken</label>
+              <select onchange="updateStep(${idx}, 'onViolation', this.value)">
+                <option value="violation_burst" ${step.onViolation === "violation_burst" ? "selected" : ""}>Fire XToys Violation Burst</option>
+                <option value="reset_timer" ${step.onViolation === "reset_timer" ? "selected" : ""}>Reset Step Timer to Full</option>
+                <option value="pause_timer" ${step.onViolation === "pause_timer" ? "selected" : ""}>Pause Countdown Until Fixed</option>
+                <option value="ramp_intensity" ${step.onViolation === "ramp_intensity" ? "selected" : ""}>Increase Intensity +15%</option>
+              </select>
+            </div>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    window.updateStep = function (idx, key, val) {
+      steps[idx][key] = val;
+      if (key === "intensity") {
+        steps[idx].toyAction = val > 0 ? "set_toy" : "stop_all";
+      }
+    };
+
+    window.removeStep = function (idx) {
+      if (steps.length <= 1) return;
+      steps.splice(idx, 1);
+      renderSteps();
+    };
+
+    document.getElementById("add-step-btn").addEventListener("click", () => {
+      steps.push({
+        instruction: "Hold position",
+        minutes: 3,
+        toyAction: "set_toy",
+        intensity: 50,
+        poseRule: "kneeling",
+        silenceRule: "strict",
+        onViolation: "violation_burst",
+      });
+      renderSteps();
+    });
+
+    renderSteps();
+
+    // ---------------- WORKER API & SCHEDULER ----------------
+    function logMsg(msg) {
+      const box = document.getElementById("activity-log");
+      const time = new Date().toLocaleTimeString();
+      box.innerHTML = `<div>[${time}] ${msg}</div>` + box.innerHTML;
+    }
+
+    async function sendImmediate(payload) {
+      try {
+        logMsg(`Sending: ${payload.action} (intensity: ${payload.intensity ?? "-"})`);
+        const res = await fetch(`${WORKER_BASE}/api/dispatch`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!data.ok) logMsg(`Dispatch error: ${data.error || data.status}`);
+      } catch (err) {
+        logMsg(`Network error: ${err.message}`);
+      }
+    }
+
+    function setOffsetHours(hours) {
+      const target = new Date(Date.now() + hours * 3600 * 1000);
+      const localISO = new Date(target.getTime() - target.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+      document.getElementById("sched-datetime").value = localISO;
+    }
+    setOffsetHours(24);
+
+    async function loadSchedules() {
+      try {
+        const res = await fetch(`${WORKER_BASE}/api/schedules`);
+        const data = await res.json();
+        if (!data.ok) return;
+
+        // Update host status pill
+        const dot = document.getElementById("host-dot");
+        const label = document.getElementById("host-status-text");
+        if (data.hostStatus && Date.now() - data.hostStatus.lastSeen < 20000) {
+          dot.className = "dot online";
+          label.textContent = "XToys Host Online";
+        } else if (data.hostStatus) {
+          dot.className = "dot offline";
+          const minsAgo = Math.round((Date.now() - data.hostStatus.lastSeen) / 60000);
+          label.textContent = `Host Offline (last seen ${minsAgo}m ago)`;
+        } else {
+          dot.className = "dot offline";
+          label.textContent = "XToys Host Not Connected Yet";
+        }
+
+        const list = document.getElementById("schedules-list");
+        if (!data.schedules.length) {
+          list.innerHTML = `<div style="color: var(--muted); font-size: 0.85rem;">No scheduled tasks queued.</div>`;
+          return;
+        }
+
+        list.innerHTML = data.schedules
+          .map(
+            (s) => `
+            <div class="sched-row">
+              <div>
+                <strong>${s.title}</strong>
+                <div style="font-size: 0.8rem; color: var(--muted);">
+                  Target: ${new Date(s.runAt).toLocaleString()} • ${s.steps.length} step(s)
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="badge ${s.status}">${s.status}</span>
+                <button class="btn-ghost" type="button" style="padding: 4px 8px; font-size: 0.78rem;" onclick="deleteSchedule('${s.id}')">Delete</button>
+              </div>
+            </div>
+          `
+          )
+          .join("");
+      } catch (err) {
+        logMsg(`Failed to load schedules: ${err.message}`);
+      }
+    }
+
+    document.getElementById("save-sched-btn").addEventListener("click", async () => {
+      const dtVal = document.getElementById("sched-datetime").value;
+      const runAt = dtVal ? new Date(dtVal).getTime() : Date.now() + 24 * 3600 * 1000;
+      const title = document.getElementById("seq-title").value.trim() || "Scheduled Protocol";
+
+      const formattedSteps = steps.map((s) => ({
+        action: s.intensity > 0 ? "set_toy" : "stop_all",
+        instruction: s.instruction,
+        minutes: s.minutes,
+        intensity: s.intensity,
+        poseRule: s.poseRule,
+        silenceRule: s.silenceRule,
+        onViolation: s.onViolation,
+      }));
+
+      const res = await fetch(`${WORKER_BASE}/api/schedules`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, runAt, steps: formattedSteps }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        logMsg(`Scheduled "${title}" for ${new Date(runAt).toLocaleString()}`);
+        loadSchedules();
+      }
+    });
+
+    window.deleteSchedule = async function (id) {
+      await fetch(`${WORKER_BASE}/api/schedules/${id}`, { method: "DELETE" });
+      loadSchedules();
+    };
+
+    // Refresh host status every 10 seconds while Control Room is open
+    setInterval(() => {
+      if (!document.getElementById("stage-control").classList.contains("hidden")) {
+        loadSchedules();
+      }
+    }, 10000);
+
+    // ---------------- LIVE SEQUENCE RUNNER + POSE & SILENCE SENSORS ----------------
+    let seqInterval = null;
+    let currentStepIdx = 0;
+    let remainingSec = 0;
+    let violationCooldown = 0;
+
+    let sensorsActive = false;
+    let currentPose = "unknown";
+    let currentMicLevel = 0;
+    let poseLandmarker = null;
+
+    document.getElementById("toggle-sensors-btn").addEventListener("click", async () => {
+      if (sensorsActive) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        const video = document.getElementById("webcam");
+        video.srcObject = stream;
+        document.getElementById("cam-placeholder").classList.add("hidden");
+
+        // Audio volume monitor
+        const audioCtx = new AudioContext();
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        const dataArr = new Uint8Array(analyser.frequencyBinCount);
+
+        setInterval(() => {
+          analyser.getByteFrequencyData(dataArr);
+          const avg = dataArr.reduce((a, b) => a + b, 0) / dataArr.length;
+          currentMicLevel = Math.min(100, Math.round(avg * 1.8));
+          document.getElementById("mic-fill").style.width = `${currentMicLevel}%`;
+          document.getElementById("mic-fill").style.background =
+            currentMicLevel > 28 ? "var(--crimson)" : "var(--emerald)";
+          document.getElementById("mic-db-label").textContent =
+            currentMicLevel > 28 ? `Noise (${currentMicLevel}%)` : `Silent (${currentMicLevel}%)`;
+        }, 150);
+
+        // Pose detector
+        if (window.initPoseDetector) {
+          poseLandmarker = await window.initPoseDetector();
+          const detectLoop = () => {
+            if (video.readyState >= 2 && poseLandmarker) {
+              const res = poseLandmarker.detectForVideo(video, performance.now());
+              if (res.landmarks && res.landmarks.length > 0) {
+                const lm = res.landmarks[0];
+                currentPose = classifyPose(lm);
+              } else {
+                currentPose = "out_of_frame";
+              }
+              document.getElementById("detected-pose").textContent = currentPose;
+            }
+            requestAnimationFrame(detectLoop);
+          };
+          detectLoop();
+        }
+
+        sensorsActive = true;
+        document.getElementById("toggle-sensors-btn").textContent = "Sensors Active";
+        logMsg("Camera pose detector & microphone silence monitor started.");
+      } catch (err) {
+        logMsg(`Sensor permission error: ${err.message}`);
+      }
+    });
+
+    function classifyPose(lm) {
+      // Key landmarks: 0=nose, 11/12=shoulders, 15/16=wrists, 23/24=hips, 25/26=knees, 27/28=ankles
+      const noseY = lm[0].y;
+      const wristY = (lm[15].y + lm[16].y) / 2;
+      const hipY = (lm[23].y + lm[24].y) / 2;
+      const kneeY = (lm[25].y + lm[26].y) / 2;
+      const ankleY = (lm[27].y + lm[28].y) / 2;
+
+      if (wristY < noseY) return "hands_up";
+      // When kneeling, hip-to-knee vertical span is compressed relative to torso
+      const torsoLen = Math.abs(hipY - noseY);
+      const thighLen = Math.abs(kneeY - hipY);
+      const shinLen = Math.abs(ankleY - kneeY);
+      if (thighLen < torsoLen * 0.75 || shinLen < torsoLen * 0.45) return "kneeling";
+      return "standing";
+    }
+
+    function startStep(idx) {
+      currentStepIdx = idx;
+      const step = steps[idx];
+      remainingSec = step.minutes * 60;
+
+      document.getElementById("active-status").textContent = `Step ${idx + 1}/${steps.length}: ${step.instruction}`;
+      document.getElementById("active-rule-badge").textContent =
+        `Pose: ${step.poseRule} • Silence: ${step.silenceRule} • On Break: ${step.onViolation}`;
+
+      sendImmediate({
+        action: step.intensity > 0 ? "set_toy" : "stop_all",
+        intensity: step.intensity,
+        instruction: step.instruction,
+      });
+    }
+
+    function stopActiveSequence() {
+      if (seqInterval) clearInterval(seqInterval);
+      seqInterval = null;
+      document.getElementById("active-status").textContent = "Sequence stopped.";
+      document.getElementById("active-timer").textContent = "00:00";
+      document.getElementById("active-rule-badge").textContent = "";
+      sendImmediate({ action: "stop_all", intensity: 0 });
+    }
+
+    document.getElementById("run-now-btn").addEventListener("click", () => {
+      if (!steps.length) return;
+      if (seqInterval) clearInterval(seqInterval);
+      startStep(0);
+
+      seqInterval = setInterval(() => {
+        const step = steps[currentStepIdx];
+        if (violationCooldown > 0) violationCooldown -= 1;
+
+        // Evaluate live rules if sensors are enabled
+        let broken = false;
+        if (sensorsActive) {
+          if (step.poseRule !== "none") {
+            if (step.poseRule === "in_frame" && currentPose === "out_of_frame") broken = true;
+            else if (step.poseRule !== "in_frame" && currentPose !== step.poseRule) broken = true;
+          }
+          if (step.silenceRule === "strict" && currentMicLevel > 28) {
+            broken = true;
+          }
+        }
+
+        if (broken) {
+          if (step.onViolation === "pause_timer") {
+            document.getElementById("active-status").textContent = `PAUSED — Fix rule (${step.poseRule} / silence)!`;
+            return;
+          }
+          if (violationCooldown === 0) {
+            violationCooldown = 6;
+            logMsg(`Rule broken on Step ${currentStepIdx + 1} -> ${step.onViolation}`);
+            if (step.onViolation === "violation_burst") {
+              sendImmediate({ action: "violation", intensity: 100, duration: 4 });
+            } else if (step.onViolation === "reset_timer") {
+              remainingSec = step.minutes * 60;
+            } else if (step.onViolation === "ramp_intensity") {
+              step.intensity = Math.min(100, step.intensity + 15);
+              sendImmediate({ action: "set_toy", intensity: step.intensity });
+            }
+          }
+        }
+
+        remainingSec -= 1;
+        const mins = String(Math.floor(remainingSec / 60)).padStart(2, "0");
+        const secs = String(remainingSec % 60).padStart(2, "0");
+        document.getElementById("active-timer").textContent = `${mins}:${secs}`;
+
+        if (remainingSec <= 0) {
+          if (currentStepIdx + 1 < steps.length) {
+            startStep(currentStepIdx + 1);
+          } else {
+            clearInterval(seqInterval);
+            seqInterval = null;
+            document.getElementById("active-status").textContent = "Sequence Completed!";
+            sendImmediate({ action: "task_complete", intensity: 0 });
+          }
+        }
+      }, 1000);
+    });
+
+    document.getElementById("stop-seq-btn").addEventListener("click", stopActiveSequence);
+  </script>
+</body>
+</html>
